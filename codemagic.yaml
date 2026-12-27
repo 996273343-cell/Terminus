@@ -12,24 +12,35 @@ workflows:
         script: xcodebuild -version
       - name: Build (unsigned)
         script: |
+          set -e
           xcodebuild \
             -project Terminus.xcodeproj \
             -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
             ARCHS="$ARCH" \
+            SYMROOT="$(pwd)/build" \
+            CONFIGURATION_BUILD_DIR="$(pwd)/build/Release-iphoneos" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build | tee xcodebuild.log
       - name: Pack IPA
         script: |
           set -e
-          APP=$(find build -name "*.app" -maxdepth 3 | head -1)
+          echo "--- build tree ---"
+          ls -R build 2>/dev/null | head -80
+          APP=$(find build -name "*.app" -maxdepth 5 -print -quit)
           echo "Found app: $APP"
+          test -n "$APP" || { echo "ERROR: no .app produced"; exit 1; }
           mkdir -p Payload
           cp -r "$APP" Payload/
           zip -qry Terminus.ipa Payload
           ls -lh Terminus.ipa
+      - name: Check build log
+        script: |
+          echo "--- last 40 lines of xcodebuild log ---"
+          tail -40 xcodebuild.log 2>/dev/null || echo "(no log)"
     artifacts:
       - Terminus.ipa
+      - xcodebuild.log
