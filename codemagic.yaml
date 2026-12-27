@@ -1,0 +1,35 @@
+workflows:
+  terminus-build:
+    name: Terminus Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        SCHEME: Terminus
+        ARCH: arm64e
+    scripts:
+      - name: Show Xcode
+        script: xcodebuild -version
+      - name: Build (unsigned)
+        script: |
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS="$ARCH" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Pack IPA
+        script: |
+          set -e
+          APP=$(find build -name "*.app" -maxdepth 3 | head -1)
+          echo "Found app: $APP"
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -qry Terminus.ipa Payload
+          ls -lh Terminus.ipa
+    artifacts:
+      - Terminus.ipa
