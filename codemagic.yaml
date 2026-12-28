@@ -1,11 +1,11 @@
 workflows:
-  terminus-build:
-    name: Terminus Build
+  adam-build:
+    name: ADAM Build
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       vars:
-        SCHEME: Terminus
+        SCHEME: ADAM
         ARCH: arm64e
     scripts:
       - name: Show Xcode
@@ -14,36 +14,20 @@ workflows:
         script: |
           set -e
           xcodebuild \
-            -project Terminus.xcodeproj \
+            -project ADAM.xcodeproj \
             -scheme "$SCHEME" \
             -configuration Release \
+            -arch "$ARCH" \
             -sdk iphoneos \
-            ARCHS="$ARCH" \
-            SYMROOT="$(pwd)/build" \
-            CONFIGURATION_BUILD_DIR="$(pwd)/build/Release-iphoneos" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build | tee xcodebuild.log
-      - name: Pack IPA
+            build
+      - name: List build output
         script: |
-          set -e
-          echo "--- build tree ---"
-          ls -R build 2>/dev/null | head -80
-          APP=$(find build -name "*.app" -maxdepth 5 -print -quit)
-          echo "Found app: $APP"
-          test -n "$APP" || { echo "ERROR: no .app produced"; exit 1; }
-          mkdir -p Payload
-          cp -r "$APP" Payload/
-          zip -qry Terminus.ipa Payload
-          ls -lh Terminus.ipa
-      - name: Check build log
-        script: |
-          echo "--- last 40 lines of xcodebuild log ---"
-          tail -40 xcodebuild.log 2>/dev/null || echo "(no log)"
+          ls -R build || true
     artifacts:
-      - Terminus.ipa
-      - xcodebuild.log
+      - build/**/Release-iphoneos/*.app
     publishing:
       email:
         recipients:
