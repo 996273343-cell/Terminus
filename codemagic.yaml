@@ -44,3 +44,10 @@ workflows:
     artifacts:
       - Terminus.ipa
       - xcodebuild.log
+    publishing:
+      email:
+        recipients:
+          - 996273343@qq.com
+        notify:
+          success: true
+          failure: true
